@@ -1,0 +1,31 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>معرفة سرعة الإنترنت</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071b18;color:#f4fffb;font-family:Arial,sans-serif;text-align:center;padding:24px 16px}
+h1{font-size:25px;margin:14px 0 8px;color:#e9fff5}.sub{color:#9bb9ae;margin-bottom:30px}
+.circle{width:210px;height:210px;border-radius:50%;margin:20px auto;background:linear-gradient(145deg,#16a878,#087452);border:8px solid #b5e8d1;box-shadow:0 0 0 9px #123c31;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#go{border:0;background:transparent;color:white;font-size:22px;font-weight:bold;cursor:pointer}#state{font-size:13px;margin-top:8px;color:#d1f5e3}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:25px auto;max-width:440px}.metric{background:#102d27;border:1px solid #285448;border-radius:15px;padding:17px 8px}.num{font-size:28px;font-weight:bold;color:#4de0a6}.label{color:#a9c9bd;margin-top:6px}
+.panel{max-width:440px;margin:20px auto;background:#102d27;border-radius:14px;padding:15px;color:#b9d3c9}button:disabled{opacity:.6}
+</style></head><body><h1>معرفة سرعة الإنترنت</h1><div class="sub">اختبر اتصالك بالإنترنت بسهولة</div>
+<div class="circle"><button id="go" onclick="runTest()">ابدأ الاختبار</button><div id="state">اضغط لقياس السرعة</div></div>
+<div class="metrics"><div class="metric"><div class="num" id="down">—</div><div class="label">سرعة التنزيل Mbps</div></div><div class="metric"><div class="num" id="up">—</div><div class="label">سرعة الرفع Mbps</div></div><div class="metric"><div class="num" id="ping">—</div><div class="label">زمن الاستجابة ms</div></div><div class="metric"><div class="num" id="jitter">—</div><div class="label">التذبذب ms</div></div></div>
+<div class="panel" id="history">سجل الاختبارات سيظهر هنا</div>
+<script>
+const $=id=>document.getElementById(id);
+async function timedFetch(url,opts={}){let t=performance.now();let r=await fetch(url,opts);return {r,ms:performance.now()-t}}
+async function runTest(){
+let b=$('go');b.disabled=true;$('state').textContent='جارٍ الاختبار...';
+try{
+let p=[];for(let i=0;i<4;i++){let x=await timedFetch('https://speed.cloudflare.com/__down?bytes=1000&cache='+Math.random());await x.r.arrayBuffer();p.push(x.ms)}
+let ping=p.reduce((a,v)=>a+v,0)/p.length;let jitter=Math.max(...p)-Math.min(...p);
+$('ping').textContent=Math.round(ping);$('jitter').textContent=Math.round(jitter);
+$('state').textContent='قياس التنزيل...';
+let bytes=5000000,t=performance.now();let r=await fetch('https://speed.cloudflare.com/__down?bytes='+bytes+'&cache='+Math.random());let data=await r.arrayBuffer();let sec=(performance.now()-t)/1000;let down=(data.byteLength*8/sec/1e6);
+$('down').textContent=down.toFixed(2);
+$('state').textContent='اكتمل الاختبار';$('up').textContent='—';
+let entry=new Date().toLocaleString('ar');let old=JSON.parse(localStorage.getItem('tests')||'[]');old.unshift({date:entry,down:down.toFixed(2),ping:Math.round(ping)});old=old.slice(0,8);localStorage.setItem('tests',JSON.stringify(old));
+$('history').innerHTML='<b>آخر الاختبارات</b><br>'+old.map(x=>x.date+' — تنزيل '+x.down+' Mbps — استجابة '+x.ping+' ms').join('<br>');
+}catch(e){$('state').textContent='تعذر الاختبار؛ تحقق من اتصال الإنترنت ثم حاول مجددًا'}finally{b.disabled=false}
+}
+let old=JSON.parse(localStorage.getItem('tests')||'[]');if(old.length)$('history').innerHTML='<b>آخر الاختبارات</b><br>'+old.map(x=>x.date+' — تنزيل '+x.down+' Mbps — استجابة '+x.ping+' ms').join('<br>');
+</script></body></html>
